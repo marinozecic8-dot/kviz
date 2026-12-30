@@ -47,17 +47,20 @@ export function stageDone(state) {
     VALUES.every((points) => state.used?.[tileKey(state.stage, cat, points)]));
 }
 
+// "score" is the quiz being played; "past" holds the points of the earlier one.
+export const total = (p) => (p.past || []).reduce((sum, n) => sum + n, p.score);
+
 export function ranking(state) {
   return Object.entries(state.players || {})
-    .map(([id, p]) => ({ id, ...p }))
-    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'hr'));
+    .map(([id, p]) => ({ id, ...p, total: total(p) }))
+    .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'hr'));
 }
 
 const actions = {
   join(s, { id, name }) {
     const clean = String(name || '').trim().slice(0, NAME_MAX);
     if (!clean) return;
-    s.players[id] = { name: clean, score: s.players[id]?.score || 0 };
+    s.players[id] = { ...s.players[id], name: clean, score: s.players[id]?.score || 0 };
   },
 
   setPenalty(s, { on }) {
@@ -160,10 +163,18 @@ const actions = {
     s.current = null;
   },
 
+  // Between two quizzes the game waits in "break", for as long as people like.
   nextStage(s) {
-    if (s.phase !== 'board') return;
-    if (s.stage + 1 < s.stages.length) s.stage += 1;
-    else s.phase = 'end';
+    if (s.phase === 'board') {
+      s.phase = s.stage + 1 < s.stages.length ? 'break' : 'end';
+    } else if (s.phase === 'break') {
+      for (const p of Object.values(s.players)) {
+        p.past = [...(p.past || []), p.score];
+        p.score = 0;
+      }
+      s.stage += 1;
+      s.phase = 'board';
+    }
   },
 
   adjust(s, { id, delta }) {
@@ -182,7 +193,10 @@ const actions = {
   },
 
   reset(s) {
-    for (const p of Object.values(s.players)) p.score = 0;
+    for (const p of Object.values(s.players)) {
+      p.score = 0;
+      delete p.past;
+    }
     s.phase = 'lobby';
     s.stage = 0;
     s.chooser = '';

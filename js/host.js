@@ -165,7 +165,30 @@ function lobby() {
           keepAwake();
         }, 'good', players.length === 0),
         button('Cijeli zaslon', fullscreen),
-        button('Nova soba', newRoom))));
+        button('Nova soba', newRoom),
+        button('Spremljena igra', resumeRoom))));
+}
+
+// Saved games stay in the database. This device remembers the last room by
+// itself; the code brings it back on any other one.
+async function resumeRoom() {
+  const next = prompt('Upiši kod sobe koju želiš nastaviti')?.trim().toUpperCase();
+  if (!next) return;
+  if (!await store.exists(next).catch(() => false)) return alert('Ta soba ne postoji. Provjeri kod.');
+  localStorage.setItem(SAVED, next);
+  open(next);
+}
+
+// The end of the first quiz: its standings, until the second one is started.
+function halftime() {
+  return el('section', { class: 'end' },
+    el('h1', {}, `Kraj ${state.stage + 1}. kviza`),
+    el('p', {}, 'Bodovi su spremljeni. Slobodno odmorite.'),
+    el('ol', { class: 'standings' }, ranking(state).map((p) => el('li', {}, el('span', {}, p.name), score(p.score)))),
+    el('p', { class: 'dim' }, `Kod sobe: ${code}. Drugi kviz kreće s novim bodovima, a na kraju se zbrajaju.`),
+    el('div', { class: 'row' },
+      button(`Počni ${state.stage + 2}. kviz`, () => { send({ type: 'nextStage' }); keepAwake(); }, 'good'),
+      button('⛶', fullscreen)));
 }
 
 function board() {
@@ -178,18 +201,18 @@ function board() {
   shownRound = round;
   return el('section', { class: 'board' },
     el('header', {},
-      el('strong', {}, `${state.stage + 1}. krug: ${stage.name}`),
+      el('strong', {}, `${state.stage + 1}. kviz: ${stage.name}`),
       el('span', {}, state.chooser ? `Bira: ${nameOf(state.chooser)}` : 'Bira voditelj'),
       el('span', { class: 'row' },
         stageDone(state)
-          ? button(last ? 'Konačni poredak' : 'Sljedeći krug', () => send({ type: 'nextStage' }), 'good small')
+          ? button(last ? 'Konačni poredak' : 'Kraj 1. kviza', () => send({ type: 'nextStage' }), 'good small')
           : null,
         button('⛶', fullscreen, 'small'))),
     tileGrid(state, VALUES, used, (cat, points) => send({ type: 'pick', by: 'host', cat, points }), intro),
     scoreBar(),
     intro
       ? el('div', { class: 'splash', onanimationend: (e) => { if (e.target === e.currentTarget) e.target.remove(); } },
-          el('span', {}, `${state.stage + 1}. krug`), el('strong', {}, stage.name))
+          el('span', {}, `${state.stage + 1}. kviz`), el('strong', {}, stage.name))
       : null);
 }
 
@@ -292,6 +315,9 @@ function question() {
     scoreBar());
 }
 
+// "1. kviz + 2. kviz" under each total.
+const parts = (p) => (p.past?.length ? el('small', {}, [...p.past, p.score].join(' + ')) : null);
+
 function end() {
   const all = ranking(state);
   // Second, first, third: the winner stands in the middle.
@@ -299,21 +325,23 @@ function end() {
     el('div', { class: `step place${i + 1}` },
       el('span', { class: 'medal' }, ['🥇', '🥈', '🥉'][i]),
       el('span', { class: 'name' }, all[i].name),
-      score(all[i].score)));
+      score(all[i].total),
+      parts(all[i])));
   return el('section', { class: 'end' },
     el('div', { class: 'confetti' },
       Array.from({ length: 40 }, (_, i) => el('i', { style: `--x:${(i * 37) % 100};--d:${(i % 10) / 4}s;--h:${(i * 53) % 360}` }))),
     el('h1', {}, 'Pobjednici'),
     el('div', { class: 'steps' }, steps),
-    el('p', { class: 'rest' }, all.slice(3).map((p, i) => `${i + 4}. ${p.name} ${p.score}`).join('   ·   ')),
+    el('p', { class: 'rest' }, all.slice(3).map((p, i) => `${i + 4}. ${p.name} ${p.total}`).join('   ·   ')),
     el('div', { class: 'row' },
-      button('Nova igra (isti igrači)', () => send({ type: 'reset' }), 'good'),
-      button('Nova soba', newRoom)));
+      button('Nova igra (isti igrači)', () => confirm('Bodovi će se obrisati. Nastaviti?') && send({ type: 'reset' }), 'good'),
+      button('Nova soba', () => confirm('Ova igra ostaje spremljena pod kodom ' + code + '. Otvoriti novu sobu?') && newRoom())));
 }
 
 function render() {
   const view = state.phase === 'lobby' ? lobby()
     : state.phase === 'board' ? board()
+    : state.phase === 'break' ? halftime()
     : state.phase === 'end' ? end()
     : question();
   app.replaceChildren(...[banner(), view].filter(Boolean));

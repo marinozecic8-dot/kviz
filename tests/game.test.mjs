@@ -151,9 +151,9 @@ test('a stage is done when all 35 tiles are used, then the next one starts', () 
     }
   }
   assert.equal(stageDone(s), true);
-  s = run(s, { type: 'nextStage' });
+  s = run(s, { type: 'nextStage' }, { type: 'nextStage' });
   assert.equal(s.stage, 1);
-  assert.equal(stageDone(s), false);
+  assert.equal(s.phase, 'board');
   assert.equal(run(s, { type: 'nextStage' }).phase, 'end');
 });
 
@@ -243,4 +243,49 @@ test('a picture question carries its picture to the phones', () => {
     { type: 'present', kind: 'clues', question: 'Q', img: 'b1' });
   assert.equal(s.current.img, 'b1');
   assert.equal('img' in reading().current, false);
+});
+
+// Two quizzes: points of the first are put aside, the second starts from zero.
+const afterFirst = () => run(board(),
+  { type: 'adjust', id: 'ana', delta: 500 }, { type: 'adjust', id: 'marko', delta: 200 },
+  { type: 'nextStage' });
+
+test('the first quiz ends in a break with its points still showing', () => {
+  const s = afterFirst();
+  assert.equal(s.phase, 'break');
+  assert.equal(s.stage, 0);
+  assert.equal(s.players.ana.score, 500);
+});
+
+test('nothing can be picked during the break', () => {
+  assert.equal(run(afterFirst(), { type: 'pick', by: 'host', cat: 0, points: 100 }).phase, 'break');
+});
+
+test('the second quiz starts from zero and the first points are saved', () => {
+  const s = run(afterFirst(), { type: 'nextStage' });
+  assert.equal(s.players.ana.score, 0);
+  assert.deepEqual(s.players.ana.past, [500]);
+  assert.deepEqual(s.players.marko.past, [200]);
+});
+
+test('the winner is decided by both quizzes added together', () => {
+  const s = run(afterFirst(), { type: 'nextStage' },
+    { type: 'adjust', id: 'ana', delta: 100 }, { type: 'adjust', id: 'marko', delta: 700 }, { type: 'nextStage' });
+  assert.equal(s.phase, 'end');
+  assert.deepEqual(ranking(s).map((p) => [p.name, p.total]), [['Marko', 900], ['Ana', 600]]);
+});
+
+test('coming back to the game keeps the saved points', () => {
+  const s = run(afterFirst(), { type: 'nextStage' }, join('ana', 'Anica'));
+  assert.deepEqual(s.players.ana.past, [500]);
+});
+
+test('someone who joins for the second quiz has only those points', () => {
+  const s = run(afterFirst(), { type: 'nextStage' }, join('iva', 'Iva'), { type: 'adjust', id: 'iva', delta: 300 });
+  assert.equal(ranking(s).find((p) => p.name === 'Iva').total, 300);
+});
+
+test('a new game clears the saved points', () => {
+  const s = run(afterFirst(), { type: 'nextStage' }, { type: 'reset' });
+  assert.equal(ranking(s).find((p) => p.name === 'Ana').total, 0);
 });

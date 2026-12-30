@@ -86,9 +86,17 @@ function view() {
       tileGrid(state, VALUES, used, (cat, points) => send({ type: 'pick', by: id, cat, points })));
   }
 
+  if (state.phase === 'break') {
+    return el('div', { class: 'center' },
+      el('h1', {}, `Kraj ${state.stage + 1}. kviza`),
+      el('p', { class: 'big' }, score(me.score), ' bodova'),
+      el('p', { class: 'dim' }, 'Bodovi su spremljeni. Čekaj sljedeći kviz.'));
+  }
+
   if (state.phase === 'end') {
-    const place = ranking(state).findIndex((p) => p.id === id) + 1;
-    return el('div', { class: 'center' }, el('h1', {}, `${place}. mjesto`), el('p', { class: 'big' }, score(me.score), ' bodova'));
+    const ranked = ranking(state);
+    const place = ranked.findIndex((p) => p.id === id) + 1;
+    return el('div', { class: 'center' }, el('h1', {}, `${place}. mjesto`), el('p', { class: 'big' }, score(ranked[place - 1].total), ' bodova'));
   }
 
   const head = el('div', {},
@@ -161,7 +169,9 @@ function render() {
   const typed = app.querySelector('input[name=price]')?.value;
   app.replaceChildren(...[
     store.practice ? el('div', { class: 'banner' }, 'Probni način') : null,
-    el('header', { class: 'nametag' }, el('strong', {}, me.name), score(me.score, 'span')),
+    el('header', { class: 'nametag' }, el('strong', {}, me.name),
+      me.past?.length && state.phase !== 'end' ? el('small', {}, `1. kviz: ${me.past[0]}`) : null,
+      score(me.score, 'span')),
     view(),
   ].filter(Boolean));
   const field = app.querySelector('input[name=price]');
