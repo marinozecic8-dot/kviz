@@ -1,8 +1,8 @@
 // A player's phone: join, buzz, guess prices, and pick the next tile after winning.
-import { VALUES, parsePrice, ranking, tileKey } from './game.js';
+import { VALUES, parsePrice, formatPrice, ranking, tileKey } from './game.js';
 import { firebaseConfig } from './config.js';
 import { openStore } from './store.js';
-import { el, tileGrid } from './dom.js';
+import { el, tileGrid, score, logo } from './dom.js';
 
 const app = document.getElementById('app');
 let store, code, id, state, stopWatching;
@@ -60,7 +60,7 @@ function joinForm(message) {
     render();
   }
   return el('form', { class: 'join center', onsubmit: submit },
-    el('h1', {}, 'Kviz'), codeInput, nameInput,
+    logo(), codeInput, nameInput,
     el('button', { class: 'btn good', type: 'submit' }, 'Uđi'), note);
 }
 
@@ -88,7 +88,7 @@ function view() {
 
   if (state.phase === 'end') {
     const place = ranking(state).findIndex((p) => p.id === id) + 1;
-    return el('div', { class: 'center' }, el('h1', {}, `${place}. mjesto`), el('p', { class: 'big' }, `${me.score} bodova`));
+    return el('div', { class: 'center' }, el('h1', {}, `${place}. mjesto`), el('p', { class: 'big' }, score(me.score), ' bodova'));
   }
 
   const head = el('div', {},
@@ -112,7 +112,7 @@ function view() {
         send({ type: 'guess', id, value });
       },
     },
-      cur.guesses[id] !== undefined ? el('p', { class: 'big' }, `Tvoj pogodak: ${cur.guesses[id]} €`) : null,
+      cur.guesses[id] !== undefined ? el('p', { class: 'big' }, `Tvoj pogodak: ${formatPrice(cur.guesses[id])} €`) : null,
       input, el('button', { class: 'btn good', type: 'submit' }, 'Pošalji'), note);
   } else if (state.phase === 'open') {
     body = cur.excluded[id]
@@ -127,7 +127,7 @@ function view() {
   } else {
     body = el('div', { class: 'center' },
       cur.answer !== undefined
-        ? el('p', { class: 'answer' }, cur.kind === 'price' ? `${cur.answer} €` : cur.answer)
+        ? el('p', { class: 'answer' }, cur.kind === 'price' ? `${formatPrice(cur.answer)} €` : cur.answer)
         : el('p', { class: 'big' }, 'Nitko nije pogodio.'),
       cur.winners[id] ? el('p', { class: 'big' }, `🎉 +${cur.points}`) : null);
   }
@@ -159,7 +159,7 @@ function render() {
   const typed = app.querySelector('input[name=price]')?.value;
   app.replaceChildren(...[
     store.practice ? el('div', { class: 'banner' }, 'Probni način') : null,
-    el('header', {}, el('strong', {}, me.name), el('span', {}, `${me.score} bodova`)),
+    el('header', { class: 'nametag' }, el('strong', {}, me.name), score(me.score, 'span')),
     view(),
   ].filter(Boolean));
   const field = app.querySelector('input[name=price]');

@@ -10,16 +10,22 @@ export function el(tag, attrs = {}, ...children) {
   return node;
 }
 
-export function tileGrid(state, values, isUsed, onPick) {
+export const score = (points, tag = 'b') => el(tag, { class: points < 0 ? 'score neg' : 'score' }, String(points));
+
+export const logo = (small) => el('div', { class: small ? 'logo small' : 'logo' },
+  el('span', {}, 'Novogodišnji'), el('strong', {}, 'KVIZ'));
+
+export function tileGrid(state, values, isUsed, onPick, intro = false) {
   const { categories } = state.stages[state.stage];
-  return el('div', { class: 'grid' },
-    categories.map((name) => el('div', { class: 'cat' }, name)),
-    values.map((points) => categories.map((_, cat) => {
+  return el('div', { class: intro ? 'grid intro' : 'grid' },
+    categories.map((name, i) => el('div', { class: 'cat', style: `--i:${i}` }, el('span', {}, name))),
+    values.map((points, row) => categories.map((_, cat) => {
       const used = isUsed(cat, points);
       return el('button', {
         class: used ? 'tile used' : 'tile',
         disabled: used || !onPick,
         'data-tile': `${cat}-${points}`,
+        style: `--i:${cat + row}`,
         onclick: () => onPick(cat, points),
       }, used ? '' : String(points));
     })));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VALUES, initialState, reduce, normalize, parsePrice, tileKey, stageDone, ranking } from '../js/game.js';
+import { VALUES, initialState, reduce, normalize, parsePrice, formatPrice, tileKey, stageDone, ranking } from '../js/game.js';
 
 const STAGES = [
   { name: 'Prva', categories: ['A', 'B', 'C', 'D', 'E'] },
@@ -209,4 +209,11 @@ test('prices can be typed the Croatian way', () => {
 test('a right answer publishes the answer in the same step', () => {
   const s = run(answering('marko'), { type: 'correct', answer: 'Canberra' });
   assert.equal(s.current.answer, 'Canberra');
+});
+
+test('prices are shown the Croatian way', () => {
+  assert.equal(formatPrice(12.5), '12,50');
+  assert.equal(formatPrice('6.5'), '6,50');
+  assert.equal(formatPrice(40), '40');
+  assert.equal(formatPrice(1299.99), '1.299,99');
 });

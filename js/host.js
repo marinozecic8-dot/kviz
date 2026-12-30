@@ -1,10 +1,11 @@
 // The host screen. This is what gets mirrored to the TV, so an answer is only
 // drawn after "Pokaži odgovor" or a correct answer.
-import { VALUES, initialState, ranking, stageDone, tileKey } from './game.js';
+import { VALUES, initialState, ranking, stageDone, tileKey, formatPrice } from './game.js';
 import { STAGES, stageNames } from './questions.js';
 import { firebaseConfig } from './config.js';
 import { openStore, newRoomCode } from './store.js';
-import { el, tileGrid } from './dom.js';
+import { el, tileGrid, score, logo } from './dom.js';
+import { soundFor, play } from './sound.js';
 
 const app = document.getElementById('app');
 const SAVED = 'kviz-host-room';
@@ -12,7 +13,8 @@ const SECONDS = { normal: 10, list: 20, clues: 10 };
 
 let store, code, state, stopWatching;
 let editing = '';        // player whose score is being changed
-let timer = null, secondsLeft = 0, timedFor = '', presented = '';
+let timer = null, secondsLeft = 0, secondsTotal = 1, timedFor = '', presented = '';
+let shownQuestion = '', shownRound = '';   // so that animations play only once
 
 const send = (action) => store.send(code, action).catch(showError);
 const clueFor = (cur) => STAGES[state.stage].categories[cur.cat].clues[cur.points];
@@ -37,9 +39,14 @@ async function newRoom() {
 function open(next) {
   stopWatching?.();
   code = next;
+  state = undefined;
+  shownQuestion = shownRound = '';
   stopWatching = store.watch(code, (s) => {
+    const before = state;
     state = s;
-    if (state) update();
+    if (!state) return;
+    play(soundFor(before, state));
+    update();
   });
 }
 
@@ -66,32 +73,22 @@ function runTimer() {
   timedFor = id;
   clearInterval(timer);
   if (!id) return;
-  beep(880, 0.25);
-  secondsLeft = SECONDS[state.current.kind] || 10;
+  secondsTotal = secondsLeft = SECONDS[state.current.kind] || 10;
   timer = setInterval(() => {
     secondsLeft -= 1;
-    const node = document.getElementById('timer');
-    if (node) node.textContent = String(Math.max(secondsLeft, 0));
+    document.querySelector('.lights')?.replaceWith(lights());
     if (secondsLeft <= 0) {
       clearInterval(timer);
-      beep(220, 0.6);
+      play('timeup');
     }
   }, 1000);
 }
 
-let audio;
-function beep(freq, length) {
-  try {
-    audio ||= new AudioContext();
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.2, audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length);
-    osc.connect(gain).connect(audio.destination);
-    osc.start();
-    osc.stop(audio.currentTime + length);
-  } catch { /* sound is optional */ }
+// Nine lamps that go out from the edges towards the middle, as on TV.
+function lights() {
+  const lit = Math.ceil((Math.max(secondsLeft, 0) / secondsTotal) * 5);
+  return el('div', { class: 'lights' },
+    Array.from({ length: 9 }, (_, i) => el('i', { class: Math.abs(i - 4) < lit ? 'on' : '' })));
 }
 
 const button = (label, onclick, cls = '', disabled = false) =>
@@ -109,11 +106,22 @@ function banner() {
 }
 
 function scoreBar() {
-  const players = ranking(state);
-  const chips = players.map((p) => el('button', {
-    class: p.id === state.chooser ? 'chip chooser' : 'chip',
-    onclick: () => { editing = editing === p.id ? '' : p.id; render(); },
-  }, `${p.name} ${p.score}`));
+  const cur = state.current;
+  const podiums = ranking(state)
+    // Keep podiums in the order people joined by name, so they do not jump around.
+    .sort((a, b) => a.name.localeCompare(b.name, 'hr'))
+    .map((p) => {
+      const marks = [
+        p.id === state.chooser && state.phase === 'board' && 'chooser',
+        cur?.buzzed === p.id && state.phase === 'answering' && 'ringing',
+        cur?.excluded[p.id] && 'out',
+        cur?.winners[p.id] && 'won',
+      ].filter(Boolean).join(' ');
+      return el('button', {
+        class: `podium ${marks}`,
+        onclick: () => { editing = editing === p.id ? '' : p.id; render(); },
+      }, score(p.score), el('span', {}, p.name));
+    });
   const edit = state.players[editing]
     ? el('div', { class: 'edit' },
         el('span', {}, nameOf(editing)),
@@ -121,7 +129,7 @@ function scoreBar() {
         button('+100', () => send({ type: 'adjust', id: editing, delta: 100 }), 'small'),
         button('Izbaci', () => { send({ type: 'kick', id: editing }); editing = ''; }, 'small bad'))
     : null;
-  return el('footer', {}, edit, el('div', { class: 'chips' }, chips));
+  return el('footer', {}, edit, el('div', { class: 'podiums' }, podiums));
 }
 
 function lobby() {
@@ -133,6 +141,7 @@ function lobby() {
   return el('section', { class: 'lobby' },
     el('img', { class: 'qr', src: qr.createDataURL(8, 16), alt: 'QR kod za ulazak' }),
     el('div', {},
+      logo(),
       el('p', {}, 'Skeniraj kod ili otvori stranicu i upiši:'),
       el('div', { class: 'code' }, code),
       el('p', { class: 'url' }, url),
@@ -161,6 +170,10 @@ function board() {
   const stage = state.stages[state.stage];
   const last = state.stage === state.stages.length - 1;
   const used = (cat, points) => !!state.used[tileKey(state.stage, cat, points)];
+  const fresh = !Object.keys(state.used).some((k) => k.startsWith(`${state.stage}-`));
+  const round = `${code}-${state.stage}`;
+  const intro = fresh && shownRound !== round;
+  shownRound = round;
   return el('section', { class: 'board' },
     el('header', {},
       el('strong', {}, `${state.stage + 1}. krug: ${stage.name}`),
@@ -170,8 +183,12 @@ function board() {
           ? button(last ? 'Konačni poredak' : 'Sljedeći krug', () => send({ type: 'nextStage' }), 'good small')
           : null,
         button('⛶', fullscreen, 'small'))),
-    tileGrid(state, VALUES, used, (cat, points) => send({ type: 'pick', by: 'host', cat, points })),
-    scoreBar());
+    tileGrid(state, VALUES, used, (cat, points) => send({ type: 'pick', by: 'host', cat, points }), intro),
+    scoreBar(),
+    intro
+      ? el('div', { class: 'splash', onanimationend: (e) => { if (e.target === e.currentTarget) e.target.remove(); } },
+          el('span', {}, `${state.stage + 1}. krug`), el('strong', {}, stage.name))
+      : null);
 }
 
 function question() {
@@ -201,8 +218,7 @@ function question() {
     status = el('p', { class: 'status' }, '🔔 Javljanje je otvoreno!');
     controls = [hintButton, button('Pokaži odgovor', answer)];
   } else if (phase === 'answering') {
-    status = el('p', { class: 'who' }, `🔔 ${nameOf(cur.buzzed)} odgovara! `,
-      el('span', { id: 'timer' }, String(Math.max(secondsLeft, 0))));
+    status = el('div', {}, el('p', { class: 'who' }, `${nameOf(cur.buzzed)} odgovara!`), lights());
     controls = [button('✓ Točno', () => send({ type: 'correct', answer: clue.a }), 'good'), button('✗ Krivo', () => send({ type: 'wrong' }), 'bad'), hintButton];
   } else {
     // Everyone answering wrong ends here without the answer yet.
@@ -210,15 +226,21 @@ function question() {
     status = el('div', {},
       cur.answer === undefined
         ? el('p', { class: 'dim' }, 'Nitko nije pogodio.')
-        : el('p', { class: 'answer' }, price ? `Cijena: ${cur.answer} €` : cur.answer),
+        : el('p', { class: 'answer' }, price ? `Cijena: ${formatPrice(cur.answer)} €` : cur.answer),
       winners ? el('p', { class: 'who' }, `+${cur.points}: ${winners}`) : null,
       price ? el('p', { class: 'dim' }, Object.entries(cur.guesses)
-        .map(([id, v]) => `${nameOf(id)}: ${v} €`).join(' · ')) : null);
+        .map(([id, v]) => `${nameOf(id)}: ${formatPrice(v)} €`).join(' · ')) : null);
     controls = [cur.answer === undefined ? button('Pokaži odgovor', answer) : null,
       button('Dalje', () => send({ type: 'done' }), 'good')];
   }
 
-  return el('section', { class: 'question' },
+  // Zoom out of the tile the first time this question is drawn.
+  const key = `${code}-${state.stage}-${cur.cat}-${cur.points}`;
+  const enter = shownQuestion !== key;
+  shownQuestion = key;
+  const origin = `${(cur.cat + 0.5) * 20}% ${(VALUES.indexOf(cur.points) + 1.5) * 12.5}%`;
+
+  return el('section', { class: enter ? 'question enter' : 'question', style: `transform-origin:${origin}` },
     el('header', {}, el('strong', {}, `${category} · ${cur.points}`)),
     el('div', { class: 'body' },
       el('h1', {}, cur.question),
@@ -229,9 +251,19 @@ function question() {
 }
 
 function end() {
-  return el('section', { class: 'end center' },
-    el('h1', {}, '🏆 Konačni poredak'),
-    el('ol', {}, ranking(state).map((p) => el('li', {}, `${p.name} – ${p.score}`))),
+  const all = ranking(state);
+  // Second, first, third: the winner stands in the middle.
+  const steps = [1, 0, 2].filter((i) => all[i]).map((i) =>
+    el('div', { class: `step place${i + 1}` },
+      el('span', { class: 'medal' }, ['🥇', '🥈', '🥉'][i]),
+      el('span', { class: 'name' }, all[i].name),
+      score(all[i].score)));
+  return el('section', { class: 'end' },
+    el('div', { class: 'confetti' },
+      Array.from({ length: 40 }, (_, i) => el('i', { style: `--x:${(i * 37) % 100};--d:${(i % 10) / 4}s;--h:${(i * 53) % 360}` }))),
+    el('h1', {}, 'Pobjednici'),
+    el('div', { class: 'steps' }, steps),
+    el('p', { class: 'rest' }, all.slice(3).map((p, i) => `${i + 4}. ${p.name} ${p.score}`).join('   ·   ')),
     el('div', { class: 'row' },
       button('Nova igra (isti igrači)', () => send({ type: 'reset' }), 'good'),
       button('Nova soba', newRoom)));

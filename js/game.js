@@ -35,6 +35,13 @@ export function parsePrice(text) {
   return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
 }
 
+export function formatPrice(value) {
+  const n = Number(value);
+  const [whole, cents] = (Number.isInteger(n) ? String(n) : n.toFixed(2)).split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, '.');
+  return cents ? `${grouped},${cents}` : grouped;
+}
+
 export function stageDone(state) {
   return state.stages[state.stage].categories.every((_, cat) =>
     VALUES.every((points) => state.used?.[tileKey(state.stage, cat, points)]));
