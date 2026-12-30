@@ -75,6 +75,8 @@ function view() {
 
   if (state.phase === 'lobby') return el('p', { class: 'big center' }, 'Prijavljen si. Čekaj početak na TV-u.');
 
+  if (state.phase === 'wheel') return el('p', { class: 'big center' }, 'Kolo se vrti… gledaj TV! 🎡');
+
   if (state.phase === 'board') {
     if (!myTurn) {
       return el('p', { class: 'big center' },

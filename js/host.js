@@ -10,7 +10,8 @@ import { checkItem } from './list.js';
 
 const app = document.getElementById('app');
 const SAVED = 'kviz-host-room';
-const SECONDS = { normal: 10, list: 20, clues: 10 };
+const ANSWER_SECONDS = 10;   // after a buzz
+const OPEN_SECONDS = 3;      // from the question appearing until buzzing opens
 
 let store, code, state, stopWatching;
 let editing = '';        // player whose score is being changed
@@ -65,7 +66,9 @@ function update() {
     return;
   }
   if (state.phase !== 'reading') presented = '';
+  if (state.phase !== 'wheel') wheelFor = '';
   runTimer();
+  autoOpen();
   render();
 }
 
@@ -75,7 +78,7 @@ function runTimer() {
   timedFor = id;
   clearInterval(timer);
   if (!id) return;
-  secondsTotal = secondsLeft = SECONDS[state.current.kind] || 10;
+  secondsTotal = secondsLeft = ANSWER_SECONDS;
   timer = setInterval(() => {
     secondsLeft -= 1;
     document.querySelector('.lights')?.replaceWith(lights());
@@ -85,6 +88,28 @@ function runTimer() {
     }
   }, 1000);
 }
+
+// Buzzing opens by itself a moment after the question appears.
+let opening = null, openingFor = '', openLeft = 0;
+
+function autoOpen() {
+  const cur = state.current;
+  const id = state.phase === 'reading' ? `${code}-${state.stage}-${cur.cat}-${cur.points}` : '';
+  if (id === openingFor) return;
+  openingFor = id;
+  clearInterval(opening);
+  if (!id) return;
+  openLeft = OPEN_SECONDS;
+  opening = setInterval(() => {
+    openLeft -= 1;
+    if (openLeft > 0) return document.querySelector('.countdown')?.replaceWith(countdown());
+    clearInterval(opening);
+    send({ type: 'open' });
+  }, 1000);
+}
+
+const countdown = () => el('p', { class: 'countdown' },
+  `${state.current.kind === 'price' ? 'Pogađanje' : 'Javljanje'} se otvara za ${openLeft}…`);
 
 // Nine lamps that go out from the edges towards the middle, as on TV.
 function lights() {
@@ -268,9 +293,8 @@ function question() {
   let status = null;
   let controls = [];
   if (phase === 'reading') {
-    status = el('p', { class: 'dim' }, 'Pročitaj pitanje, zatim otvori.');
-    controls = [button(price ? 'Otvori pogađanje' : 'Otvori javljanje', () => send({ type: 'open' }), 'good'),
-      hintButton, button('Preskoči', answer)];
+    status = countdown();
+    controls = [hintButton, button('Preskoči', answer)];
   } else if (phase === 'open' && price) {
     status = el('p', { class: 'status' }, `Igra: ${guesses} od ${Object.keys(state.players).length}`);
     controls = [button('Otkrij cijenu', () => send({ type: 'closeGuessing', target: clue.a }), 'good', guesses === 0),
@@ -338,12 +362,52 @@ function end() {
       button('Nova soba', () => confirm('Ova igra ostaje spremljena pod kodom ' + code + '. Otvoriti novu sobu?') && newRoom())));
 }
 
+// The draw for who starts. Built once, so that a redraw does not restart the spin.
+let wheelFor = '', wheelView = null;
+
+function wheel() {
+  if (wheelFor === code && wheelView) return wheelView;
+  wheelFor = code;
+  const players = Object.entries(state.players);
+  const slice = 360 / players.length;
+  const at = Math.max(players.findIndex(([id]) => id === state.chooser), 0);
+  const colors = ['#e8b10a', '#2740e0', '#1c9e55', '#c92a3f', '#7a3fd1', '#0f8fa8'];
+  // Two neighbours never share a colour, also where the circle closes.
+  const color = (i) => colors[(i === players.length - 1 && i % colors.length === 0 && i > 0 ? 1 : i) % colors.length];
+  const disc = el('div', {
+    class: 'disc',
+    style: `background:conic-gradient(${players.map((_, i) => `${color(i)} ${i * slice}deg ${(i + 1) * slice}deg`).join(',')})`,
+  }, players.map(([, p], i) => el('span', { style: `transform:rotate(${(i + 0.5) * slice - 90}deg)` }, p.name)));
+  const result = el('p', { class: 'result' }, 'Tko počinje?');
+  wheelView = el('section', { class: 'wheel' },
+    el('h1', {}, 'Kolo sreće'),
+    el('div', { class: 'spinner' }, el('i', { class: 'pointer' }), disc),
+    result);
+
+  // Stop with the drawn player's slice under the pointer, a little off centre.
+  const stop = 6 * 360 - (at + 0.5) * slice + (Math.random() - 0.5) * slice * 0.7;
+  const spin = disc.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${stop}deg)` }],
+    { duration: 5000, delay: 600, easing: 'cubic-bezier(.12, .7, .1, 1)', fill: 'both' });
+  const round = code;
+  spin.finished.then(() => {
+    result.textContent = `Prvi bira: ${players[at][1].name}!`;
+    result.classList.add('won');
+    play('right');
+    setTimeout(() => {
+      if (round === code && state.phase === 'wheel') send({ type: 'spun' });
+    }, 2500);
+  });
+  return wheelView;
+}
+
 function render() {
   const view = state.phase === 'lobby' ? lobby()
+    : state.phase === 'wheel' ? wheel()
     : state.phase === 'board' ? board()
     : state.phase === 'break' ? halftime()
     : state.phase === 'end' ? end()
     : question();
+  if (view === wheelView && view.isConnected) return;
   app.replaceChildren(...[banner(), view].filter(Boolean));
 }
 

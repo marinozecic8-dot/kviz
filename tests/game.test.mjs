@@ -9,7 +9,8 @@ const STAGES = [
 const run = (s, ...actions) => actions.reduce(reduce, s);
 const join = (id, name = id) => ({ type: 'join', id, name });
 const lobby = () => run(initialState(STAGES), join('ana', 'Ana'), join('marko', 'Marko'));
-const board = () => run(lobby(), { type: 'start', first: 'ana' });
+const wheel = () => run(lobby(), { type: 'start', first: 'ana' });
+const board = () => run(wheel(), { type: 'spun' });
 const reading = (kind = 'normal', points = 300) =>
   run(board(), { type: 'pick', by: 'ana', cat: 0, points }, { type: 'present', kind, question: 'Q?' });
 const open = (kind, points) => run(reading(kind, points), { type: 'open' });
@@ -37,10 +38,24 @@ test('blank names are rejected and long names are cut', () => {
   assert.equal(run(lobby(), join('x', 'a'.repeat(40))).players.x.name.length, 16);
 });
 
-test('the game starts on the board and the first player chooses', () => {
+test('starting spins the wheel for the first player', () => {
+  const s = wheel();
+  assert.equal(s.phase, 'wheel');
+  assert.equal(s.chooser, 'ana');
+});
+
+test('nothing can be picked while the wheel spins', () => {
+  assert.equal(run(wheel(), { type: 'pick', by: 'ana', cat: 0, points: 100 }).phase, 'wheel');
+});
+
+test('after the wheel the chosen player picks from the board', () => {
   const s = board();
   assert.equal(s.phase, 'board');
   assert.equal(s.chooser, 'ana');
+});
+
+test('the wheel does nothing once the game is on', () => {
+  assert.equal(run(answering('marko'), { type: 'spun' }).phase, 'answering');
 });
 
 test('only the chooser or the host can pick a tile', () => {
@@ -92,7 +107,7 @@ test('a wrong answer takes the points and reopens for the others', () => {
 });
 
 test('with the penalty off a wrong answer costs nothing', () => {
-  const s = run(lobby(), { type: 'setPenalty', on: false }, { type: 'start', first: 'ana' },
+  const s = run(lobby(), { type: 'setPenalty', on: false }, { type: 'start', first: 'ana' }, { type: 'spun' },
     { type: 'pick', by: 'ana', cat: 0, points: 500 }, { type: 'present', kind: 'normal', question: 'Q' },
     { type: 'open' }, { type: 'buzz', id: 'marko' }, { type: 'wrong' });
   assert.equal(s.players.marko.score, 0);
@@ -183,7 +198,7 @@ test('ranking sorts by score', () => {
 test('the input state is never changed', () => {
   const s = lobby();
   const copy = structuredClone(s);
-  run(s, join('eva', 'Eva'), { type: 'start' });
+  run(s, join('eva', 'Eva'), { type: 'start' }, { type: 'spun' });
   assert.deepEqual(s, copy);
 });
 
@@ -232,7 +247,7 @@ test('price round: players who stayed out lose nothing', () => {
 });
 
 test('price round: with the minus off nobody loses', () => {
-  const s = run(lobby(), { type: 'setPenalty', on: false }, { type: 'start', first: 'ana' },
+  const s = run(lobby(), { type: 'setPenalty', on: false }, { type: 'start', first: 'ana' }, { type: 'spun' },
     { type: 'pick', by: 'ana', cat: 0, points: 200 }, { type: 'present', kind: 'price', question: 'Q' }, { type: 'open' },
     { type: 'guess', id: 'ana', value: 1 }, { type: 'guess', id: 'marko', value: 9 }, { type: 'closeGuessing', target: 10 });
   assert.equal(s.players.ana.score, 0);

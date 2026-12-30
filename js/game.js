@@ -67,10 +67,15 @@ const actions = {
     s.penalty = !!on;
   },
 
+  // The wheel on the TV shows who was drawn; "spun" opens the board after it stops.
   start(s, { first }) {
     if (s.phase !== 'lobby') return;
-    s.phase = 'board';
+    s.phase = 'wheel';
     s.chooser = s.players[first] ? first : '';
+  },
+
+  spun(s) {
+    if (s.phase === 'wheel') s.phase = 'board';
   },
 
   pick(s, { by, cat, points }) {
