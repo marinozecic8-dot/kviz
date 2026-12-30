@@ -53,4 +53,4 @@ allows 100 phones/tabs at once. Easiest on a computer.
 - Tap a name at the bottom to fix a score or remove a player.
 
 ## Questions
-They are in `js/questions.js`. Right now they are placeholders.
+They are in `js/questions.js`.

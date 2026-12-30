@@ -137,3 +137,12 @@ footer { display: flex; flex-direction: column; gap: 4px; }
 @keyframes rise { from { opacity: 0; transform: translateY(40vmin); } }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } .splash { display: none; } }
+
+/* A sideways phone is very short: tighten the question screen so nothing needs scrolling. */
+@media (max-height: 440px) {
+  .question .body { gap: 2px; padding: 2px 4vw; }
+  .question h1 { font-size: 19px; line-height: 1.22; }
+  .hints { font-size: 13px; line-height: 1.25; }
+  .status, .who { font-size: 18px; }
+  .answer { font-size: 24px; }
+}

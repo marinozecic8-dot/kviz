@@ -53,3 +53,30 @@ test('sending to a room that does not exist creates nothing', async () => {
   await store.send('ZZZZ', { type: 'join', id: 'a', name: 'Ana' });
   assert.equal(await store.exists('ZZZZ'), false);
 });
+
+const byName = (name) => STAGES.flatMap((s) => s.categories).find((c) => c.name === name).clues;
+
+test('no placeholder questions are left and no question repeats', () => {
+  const all = STAGES.flatMap((s) => s.categories).flatMap((c) => VALUES.map((v) => c.clues[v]));
+  for (const c of all) assert.doesNotMatch(`${c.q} ${c.a}`, /ovdje dolazi/);
+  const questions = all.filter((c) => !c.hints).map((c) => c.q);
+  assert.equal(new Set(questions).size, questions.length);
+});
+
+test('every scrambled word uses exactly the letters of its answer', () => {
+  const sorted = (w) => [...w].sort().join('');
+  for (const v of VALUES) {
+    const { q, a } = byName('Pomiješana slova')[v];
+    const scrambled = q.replace('Složi riječ: ', '');
+    assert.equal(sorted(scrambled), sorted(a), a);
+    assert.notEqual(scrambled, a);
+  }
+});
+
+test('no bottle hint gives away the name', () => {
+  for (const v of VALUES) {
+    const { a, hints } = byName('Pogodi alkohol')[v];
+    assert.equal(hints.length, 3);
+    for (const h of hints) assert.ok(!h.toLowerCase().includes(a.toLowerCase()), `${a}: ${h}`);
+  }
+});
