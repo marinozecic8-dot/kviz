@@ -49,7 +49,7 @@ export const STAGES = [
           400: { q: "Kako se zove odmetnik kojim igraš kroz glavni dio priče igre Red Dead Redemption 2?", a: "Arthur Morgan" },
           500: { q: "Kako se zove najpoznatija pustinjska mapa u igri Counter-Strike?", a: "Dust II" },
           600: { q: "Pod kojim se imenom Mario pojavio u svojoj prvoj igri, Donkey Kong iz 1981.?", a: "Jumpman" },
-          700: { q: "Kako se zove umjetna inteligencija koja te testira u igri Portal?", a: "GLaDOS" },
+          700: { q: "Kako se zove zla korporacija u serijalu Resident Evil?", a: "Umbrella" },
         },
       },
       {
@@ -77,7 +77,7 @@ export const STAGES = [
           300: { q: "Tvoje je, ali ga drugi koriste puno češće nego ti. Što je to?", a: "Ime" },
           400: { q: "Što više iz nje uzimaš, to je veća. Što je to?", a: "Rupa" },
           500: { q: "Puž je na dnu bunara dubokog 10 metara. Danju se popne 3 metra, a noću sklizne 2. Koji dan će izaći?", a: "Osmi dan" },
-          600: { q: "Čovjek živi na 10. katu. Ujutro se liftom spusti u prizemlje, a navečer se vozi samo do 7. kata pa ide pješke, osim kad pada kiša. Zašto?", a: "Nizak je i gumb za 10. kat dohvati samo kišobranom" },
+          600: { q: "Dva šahista odigraju pet partija i svaki pobijedi tri puta. Nema remija. Kako je to moguće?", a: "Nisu igrali jedan protiv drugoga" },
           700: { q: "Nemam braće ni sestara, a otac čovjeka na slici sin je mog oca. Tko je na slici?", a: "Moj sin" },
         },
       },
