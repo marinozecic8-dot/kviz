@@ -48,8 +48,9 @@ allows 100 phones/tabs at once. Easiest on a computer.
 - You read the question, then press **Otvori javljanje**. Pressing too early locks that phone for 1 second.
 - First buzz wins. **Točno**: gets the points and chooses next. **Krivo**: loses the points,
   the others can buzz. (The minus can be switched off before the start.)
-- **Pogodi cijenu**: everyone types a number, closest gets the points. No minus.
-- **Nabroji 5**: 20 second timer. **Pogodi alkohol**: you reveal hints one by one.
+- **Pogodi cijenu**: whoever wants to play types a price. The closest gets the points; the others who played lose them (turn minus points off to avoid that).
+- **Nabroji 5**: 20 second timer. Type what the player says into the box and press "Provjeri". Green counts, red is not on the list; tap a red one to accept it anyway. You still press Točno or Krivo.
+- **Pogodi alkohol**: the bottle is a black shape until the answer is shown. You reveal hints one by one.
 - Tap a name at the bottom to fix a score or remove a player.
 
 ## Questions

@@ -81,10 +81,11 @@ const actions = {
     s.current = { cat, points, excluded: {}, guesses: {}, winners: {}, hints: [] };
   },
 
-  present(s, { kind, question }) {
+  present(s, { kind, question, img }) {
     if (s.phase !== 'reading') return;
     s.current.kind = kind;
     s.current.question = question;
+    if (img) s.current.img = img;
   },
 
   open(s) {
@@ -111,9 +112,13 @@ const actions = {
     const distance = (v) => Math.round(Math.abs(v - target) * 100);
     const best = Math.min(...guesses.map(([, v]) => distance(v)));
     for (const [id, value] of guesses) {
-      if (distance(value) !== best) continue;
-      s.players[id].score += s.current.points;
-      s.current.winners[id] = true;
+      if (distance(value) === best) {
+        s.players[id].score += s.current.points;
+        s.current.winners[id] = true;
+      } else if (s.penalty) {
+        // Only those who chose to play can lose.
+        s.players[id].score -= s.current.points;
+      }
     }
     const first = Object.keys(s.current.winners)[0];
     if (first) s.chooser = first;

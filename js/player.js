@@ -2,7 +2,7 @@
 import { VALUES, parsePrice, formatPrice, ranking, tileKey } from './game.js';
 import { firebaseConfig } from './config.js';
 import { openStore } from './store.js';
-import { el, tileGrid, score, logo } from './dom.js';
+import { el, tileGrid, score, logo, bottle } from './dom.js';
 
 const app = document.getElementById('app');
 let store, code, id, state, stopWatching;
@@ -94,6 +94,7 @@ function view() {
   const head = el('div', {},
     el('p', { class: 'dim' }, `${state.stages[state.stage].categories[cur.cat]} · ${cur.points}`),
     el('p', { class: 'q' }, cur.question || ''),
+    cur.img ? bottle(cur.img, cur.answer !== undefined) : null,
     cur.hints.length ? el('ol', { class: 'hints' }, cur.hints.map((h) => el('li', {}, h))) : null);
   let body;
 
@@ -112,6 +113,7 @@ function view() {
         send({ type: 'guess', id, value });
       },
     },
+      el('p', { class: 'dim' }, `Ne moraš igrati. Najbliži dobiva ${cur.points}${state.penalty ? `, ostali koji su igrali gube ${cur.points}` : ''}.`),
       cur.guesses[id] !== undefined ? el('p', { class: 'big' }, `Tvoj pogodak: ${formatPrice(cur.guesses[id])} €`) : null,
       input, el('button', { class: 'btn good', type: 'submit' }, 'Pošalji'), note);
   } else if (state.phase === 'open') {

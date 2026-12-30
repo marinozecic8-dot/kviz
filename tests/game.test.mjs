@@ -124,7 +124,7 @@ test('price round: the closest guess wins the points and picks next', () => {
     { type: 'guess', id: 'marko', value: 70 }, { type: 'closeGuessing', target: 80 });
   assert.equal(s.phase, 'reveal');
   assert.equal(s.players.marko.score, 400);
-  assert.equal(s.players.ana.score, 0);
+  assert.equal(s.players.ana.score, -400);
   assert.equal(s.chooser, 'marko');
   assert.equal(s.current.answer, '80');
 });
@@ -216,4 +216,31 @@ test('prices are shown the Croatian way', () => {
   assert.equal(formatPrice('6.5'), '6,50');
   assert.equal(formatPrice(40), '40');
   assert.equal(formatPrice(1299.99), '1.299,99');
+});
+
+test('price round: players who guessed and were not closest lose the points', () => {
+  const s = run(open('price', 400), { type: 'guess', id: 'ana', value: 50 },
+    { type: 'guess', id: 'marko', value: 70 }, { type: 'closeGuessing', target: 80 });
+  assert.equal(s.players.marko.score, 400);
+  assert.equal(s.players.ana.score, -400);
+});
+
+test('price round: players who stayed out lose nothing', () => {
+  const s = run(open('price', 400), { type: 'guess', id: 'marko', value: 70 }, { type: 'closeGuessing', target: 80 });
+  assert.equal(s.players.ana.score, 0);
+  assert.equal(s.players.marko.score, 400);
+});
+
+test('price round: with the minus off nobody loses', () => {
+  const s = run(lobby(), { type: 'setPenalty', on: false }, { type: 'start', first: 'ana' },
+    { type: 'pick', by: 'ana', cat: 0, points: 200 }, { type: 'present', kind: 'price', question: 'Q' }, { type: 'open' },
+    { type: 'guess', id: 'ana', value: 1 }, { type: 'guess', id: 'marko', value: 9 }, { type: 'closeGuessing', target: 10 });
+  assert.equal(s.players.ana.score, 0);
+});
+
+test('a picture question carries its picture to the phones', () => {
+  const s = run(board(), { type: 'pick', by: 'ana', cat: 0, points: 100 },
+    { type: 'present', kind: 'clues', question: 'Q', img: 'b1' });
+  assert.equal(s.current.img, 'b1');
+  assert.equal('img' in reading().current, false);
 });

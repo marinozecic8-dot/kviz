@@ -4,8 +4,9 @@ import { VALUES, initialState, ranking, stageDone, tileKey, formatPrice } from '
 import { STAGES, stageNames } from './questions.js';
 import { firebaseConfig } from './config.js';
 import { openStore, newRoomCode } from './store.js';
-import { el, tileGrid, score, logo } from './dom.js';
+import { el, tileGrid, score, logo, bottle } from './dom.js';
 import { soundFor, play } from './sound.js';
+import { checkItem } from './list.js';
 
 const app = document.getElementById('app');
 const SAVED = 'kviz-host-room';
@@ -58,7 +59,8 @@ function update() {
     if (presented !== key) {
       presented = key;
       const { kind } = STAGES[state.stage].categories[cur.cat];
-      send({ type: 'present', kind, question: clueFor(cur).q });
+      const { q, img } = clueFor(cur);
+      send({ type: 'present', kind, question: q, ...(img && { img }) });
     }
     return;
   }
@@ -191,6 +193,42 @@ function board() {
       : null);
 }
 
+// "Nabroji 5": the host types what the player says. The panel is built once per
+// turn and reused, so a redraw does not wipe what is being typed.
+let listTurn = '', listPanel = null;
+
+function itemList(turn, accept) {
+  if (turn === listTurn) return listPanel;
+  listTurn = turn;
+  const said = [];
+  const counter = el('strong', { class: 'count' });
+  const items = el('div', { class: 'items' });
+  const input = el('input', { name: 'item', placeholder: 'Upiši što je rekao/la…', autocomplete: 'off', enterkeyhint: 'enter' });
+  const draw = () => {
+    const good = said.filter((s) => s.ok).length;
+    counter.textContent = `${Math.min(good, 5)} / 5`;
+    counter.classList.toggle('full', good >= 5);
+    items.replaceChildren(...said.map((s) => el('button', {
+      type: 'button',
+      class: s.ok ? 'item ok' : 'item',
+      // Not on the list: the host can still accept it, or take an accepted one back.
+      onclick: () => { s.ok = !s.ok; draw(); },
+    }, `${s.ok ? '✓' : '✗'} ${s.text}`)));
+  };
+  draw();
+  listPanel = el('form', {
+    class: 'list',
+    onsubmit: (e) => {
+      e.preventDefault();
+      const item = checkItem(input.value, accept, said);
+      if (item) said.push(item);
+      input.value = '';
+      draw();
+    },
+  }, el('div', { class: 'row' }, input, el('button', { class: 'btn small', type: 'submit' }, 'Provjeri'), counter), items);
+  return listPanel;
+}
+
 function question() {
   const cur = state.current;
   const { phase } = state;
@@ -211,14 +249,15 @@ function question() {
     controls = [button(price ? 'Otvori pogađanje' : 'Otvori javljanje', () => send({ type: 'open' }), 'good'),
       hintButton, button('Preskoči', answer)];
   } else if (phase === 'open' && price) {
-    status = el('p', { class: 'status' }, `Pogodaka: ${guesses} / ${Object.keys(state.players).length}`);
+    status = el('p', { class: 'status' }, `Igra: ${guesses} od ${Object.keys(state.players).length}`);
     controls = [button('Otkrij cijenu', () => send({ type: 'closeGuessing', target: clue.a }), 'good', guesses === 0),
       button('Preskoči', answer)];
   } else if (phase === 'open') {
     status = el('p', { class: 'status' }, '🔔 Javljanje je otvoreno!');
     controls = [hintButton, button('Pokaži odgovor', answer)];
   } else if (phase === 'answering') {
-    status = el('div', {}, el('p', { class: 'who' }, `${nameOf(cur.buzzed)} odgovara!`), lights());
+    status = el('div', {}, el('p', { class: 'who' }, `${nameOf(cur.buzzed)} odgovara!`), lights(),
+      cur.kind === 'list' ? itemList(`${code}-${cur.cat}-${cur.points}-${cur.buzzed}`, clue.accept) : null);
     controls = [button('✓ Točno', () => send({ type: 'correct', answer: clue.a }), 'good'), button('✗ Krivo', () => send({ type: 'wrong' }), 'bad'), hintButton];
   } else {
     // Everyone answering wrong ends here without the answer yet.
@@ -242,10 +281,13 @@ function question() {
 
   return el('section', { class: enter ? 'question enter' : 'question', style: `transform-origin:${origin}` },
     el('header', {}, el('strong', {}, `${category} · ${cur.points}`)),
-    el('div', { class: 'body' },
-      el('h1', {}, cur.question),
-      cur.hints.length ? el('ol', { class: 'hints' }, cur.hints.map((h) => el('li', {}, h))) : null,
-      status),
+    el('div', { class: cur.img ? 'body picture' : 'body' },
+      // Only the shape shows until the answer is out.
+      cur.img ? bottle(cur.img, cur.answer !== undefined) : null,
+      el('div', { class: 'text' },
+        el('h1', {}, cur.question),
+        cur.hints.length ? el('ol', { class: 'hints' }, cur.hints.map((h) => el('li', {}, h))) : null,
+        status)),
     el('div', { class: 'row controls' }, controls),
     scoreBar());
 }

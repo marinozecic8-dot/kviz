@@ -80,3 +80,15 @@ test('no bottle hint gives away the name', () => {
     for (const h of hints) assert.ok(!h.toLowerCase().includes(a.toLowerCase()), `${a}: ${h}`);
   }
 });
+
+test('every "name five" question has enough accepted answers', () => {
+  for (const v of VALUES) assert.ok(byName('Nabroji 5')[v].accept.length >= 10, String(v));
+});
+
+test('every bottle question has its picture', async () => {
+  const { existsSync } = await import('node:fs');
+  for (const v of VALUES) {
+    const { img } = byName('Pogodi alkohol')[v];
+    assert.ok(existsSync(new URL(`../img/${img}.webp`, import.meta.url)), img);
+  }
+});

@@ -15,6 +15,10 @@ export const score = (points, tag = 'b') => el(tag, { class: points < 0 ? 'score
 export const logo = (small) => el('div', { class: small ? 'logo small' : 'logo' },
   el('span', {}, 'Novogodišnji'), el('strong', {}, 'KVIZ'));
 
+export const bottle = (name, revealed) => el('img', {
+  class: revealed ? 'bottle' : 'bottle shadow', src: `img/${name}.webp`, alt: 'Boca',
+});
+
 export function tileGrid(state, values, isUsed, onPick, intro = false) {
   const { categories } = state.stages[state.stage];
   return el('div', { class: intro ? 'grid intro' : 'grid' },
