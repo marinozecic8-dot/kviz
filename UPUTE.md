@@ -1,0 +1,56 @@
+# Setting up the quiz (once)
+
+You don't build a server. Firebase (by Google) is the cloud part, and the free "Spark" plan
+allows 100 phones/tabs at once. Easiest on a computer.
+
+## 1. Firebase (the live connection)
+1. Go to https://console.firebase.google.com and sign in with your Google account.
+2. Create a new project, name it `kviz`. You can turn Google Analytics off.
+3. In the left menu: **Databases & Storage > Realtime Database > Create database**.
+4. Location: **Belgium (europe-west1)**. Mode: **Locked mode**.
+5. Open the **Rules** tab, delete everything, paste this and press **Publish**:
+
+```json
+{
+  "rules": {
+    "rooms": {
+      "$code": { ".read": true, ".write": true }
+    }
+  }
+}
+```
+
+6. Go to the project overview page, press the **Web** icon `</>`, name it `kviz`, press **Register app**.
+   You don't need Firebase Hosting.
+7. Copy the block that starts with `const firebaseConfig = {` and send it to Claude.
+   It must contain `databaseURL`. If it doesn't, also copy the address shown at the top of the
+   Realtime Database page. (These web settings are meant to be public, not a password.)
+
+## 2. GitHub (puts the website online)
+1. Make a free account at https://github.com.
+2. Connect it to Claude at https://claude.ai/connect-github.
+3. Tell Claude "make the repository". You confirm a form. Choose **Public**
+   (needed for free website hosting).
+4. After Claude uploads the files: on GitHub open the repository, **Settings > Pages >
+   Deploy from a branch**, choose `main` and `/ (root)`, press **Save**.
+5. After a few minutes your links are:
+   - You (mirror to TV): `https://YOURNAME.github.io/REPOSITORY/host.html`
+   - Players: they scan the QR code on the TV.
+
+## Quiz night
+1. Open the host link, turn the phone sideways, mirror it to the TV (Samsung: **Smart View**).
+2. Players scan the QR code and type their names.
+3. Press **Počni kviz**, then **Cijeli zaslon** / ⛶ for full screen.
+4. Try it with two phones a day before.
+
+## Rules of the game
+- The first player is picked at random and chooses a tile (on their phone, or you tap it).
+- You read the question, then press **Otvori javljanje**. Pressing too early locks that phone for 1 second.
+- First buzz wins. **Točno**: gets the points and chooses next. **Krivo**: loses the points,
+  the others can buzz. (The minus can be switched off before the start.)
+- **Pogodi cijenu**: everyone types a number, closest gets the points. No minus.
+- **Nabroji 5**: 20 second timer. **Pogodi alkohol**: you reveal hints one by one.
+- Tap a name at the bottom to fix a score or remove a player.
+
+## Questions
+They are in `js/questions.js`. Right now they are placeholders.

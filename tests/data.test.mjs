@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { VALUES, initialState } from '../js/game.js';
+import { STAGES, stageNames } from '../js/questions.js';
+import { createLocalStore, newRoomCode } from '../js/store.js';
+
+test('there are two stages of five categories', () => {
+  assert.equal(STAGES.length, 2);
+  for (const stage of STAGES) assert.equal(stage.categories.length, 5);
+});
+
+test('every category has a usable question for every point value', () => {
+  for (const { name, kind, clues } of STAGES.flatMap((s) => s.categories)) {
+    assert.ok(['normal', 'list', 'price', 'clues'].includes(kind), name);
+    for (const v of VALUES) {
+      const c = clues[v];
+      assert.ok(c?.q, `${name} ${v} question`);
+      if (kind === 'price') assert.ok(Number.isFinite(c.a), `${name} ${v} price`);
+      else assert.ok(c.a, `${name} ${v} answer`);
+      if (kind === 'clues') assert.ok(c.hints.length > 0, `${name} ${v} hints`);
+    }
+  }
+});
+
+test('stageNames keeps only names for the shared state', () => {
+  assert.deepEqual(Object.keys(stageNames(STAGES)[0]), ['name', 'categories']);
+  assert.equal(typeof stageNames(STAGES)[0].categories[0], 'string');
+});
+
+test('room codes are four easy-to-read letters', () => {
+  for (let i = 0; i < 50; i++) assert.match(newRoomCode(), /^[ABCDEFGHJKLMNPRSTUVZ]{4}$/);
+});
+
+const memory = () => {
+  const m = new Map();
+  return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+};
+
+test('the practice store saves actions and tells watchers', async () => {
+  const store = createLocalStore(memory());
+  const seen = [];
+  assert.equal(await store.exists('ABCD'), false);
+  await store.create('ABCD', initialState(stageNames(STAGES)));
+  assert.equal(await store.exists('ABCD'), true);
+  const stop = store.watch('ABCD', (s) => seen.push(s));
+  await store.send('ABCD', { type: 'join', id: 'a', name: 'Ana' });
+  assert.equal(seen.at(-1).players.a.name, 'Ana');
+  stop();
+});
+
+test('sending to a room that does not exist creates nothing', async () => {
+  const store = createLocalStore(memory());
+  await store.send('ZZZZ', { type: 'join', id: 'a', name: 'Ana' });
+  assert.equal(await store.exists('ZZZZ'), false);
+});
