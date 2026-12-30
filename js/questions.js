@@ -49,7 +49,7 @@ export const STAGES = [
           400: { q: "Kako se zove odmetnik kojim igraš kroz glavni dio priče igre Red Dead Redemption 2?", a: "Arthur Morgan" },
           500: { q: "Kako se zove najpoznatija pustinjska mapa u igri Counter-Strike?", a: "Dust II" },
           600: { q: "Pod kojim se imenom Mario pojavio u svojoj prvoj igri, Donkey Kong iz 1981.?", a: "Jumpman" },
-          700: { q: "Kako se zove zla korporacija u serijalu Resident Evil?", a: "Umbrella" },
+          700: { q: "Koji lik u Mortal Kombatu viče „Get over here!“?", a: "Scorpion" },
         },
       },
       {
