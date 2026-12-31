@@ -1,6 +1,6 @@
 // The host screen. This is what gets mirrored to the TV, so an answer is only
 // drawn after "Pokaži odgovor" or a correct answer.
-import { VALUES, initialState, ranking, stageDone, tileKey, formatPrice } from './game.js';
+import { VALUES, initialState, ranking, stageDone, tileKey, formatPrice, answerSeconds } from './game.js';
 import { STAGES, stageNames } from './questions.js';
 import { firebaseConfig } from './config.js';
 import { openStore, newRoomCode } from './store.js';
@@ -10,7 +10,6 @@ import { checkItem } from './list.js';
 
 const app = document.getElementById('app');
 const SAVED = 'kviz-host-room';
-const ANSWER_SECONDS = 10;   // after a buzz
 const OPEN_SECONDS = 3;      // from the question appearing until buzzing opens
 
 let store, code, state, stopWatching;
@@ -78,7 +77,7 @@ function runTimer() {
   timedFor = id;
   clearInterval(timer);
   if (!id) return;
-  secondsTotal = secondsLeft = ANSWER_SECONDS;
+  secondsTotal = secondsLeft = answerSeconds(state.current.kind);
   timer = setInterval(() => {
     secondsLeft -= 1;
     document.querySelector('.lights')?.replaceWith(lights());

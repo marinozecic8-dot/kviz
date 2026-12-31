@@ -49,7 +49,7 @@ allows 100 phones/tabs at once. Easiest on a computer.
 - First buzz wins. **Točno**: gets the points and chooses next. **Krivo**: loses the points,
   the others can buzz. (The minus can be switched off before the start.)
 - **Start**: a wheel on the TV draws who picks first.
-- **Buzzing**: opens by itself 3 seconds after the question appears. Whoever buzzes has 10 seconds; you press Točno or Krivo.
+- **Buzzing**: opens by itself 3 seconds after the question appears. Whoever buzzes has 10 seconds (20 for Nabroji 5); you press Točno or Krivo.
 - **Two quizzes**: after the first 5 categories press "Kraj 1. kviza". Its points are saved and the second quiz starts from zero; the final screen adds both together.
 - **Taking a break**: you can close everything at any time. Open `host.html` again on the same phone and the game is where you left it. On another device press "Spremljena igra" in the lobby and type the room code.
 - **Pogodi cijenu**: whoever wants to play types a price. The closest gets the points; the others who played lose them (turn minus points off to avoid that).

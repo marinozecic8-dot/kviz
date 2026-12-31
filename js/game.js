@@ -2,6 +2,9 @@
 export const VALUES = [100, 200, 300, 400, 500, 600, 700];
 const NAME_MAX = 16;
 
+// Time to answer after a buzz. Listing five things takes longer.
+export const answerSeconds = (kind) => (kind === 'list' ? 20 : 10);
+
 export const tileKey = (stage, cat, points) => `${stage}-${cat}-${points}`;
 
 export function initialState(stages) {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VALUES, initialState, reduce, normalize, parsePrice, formatPrice, tileKey, stageDone, ranking } from '../js/game.js';
+import { VALUES, initialState, reduce, normalize, parsePrice, formatPrice, tileKey, stageDone, ranking, answerSeconds } from '../js/game.js';
 
 const STAGES = [
   { name: 'Prva', categories: ['A', 'B', 'C', 'D', 'E'] },
@@ -303,4 +303,10 @@ test('someone who joins for the second quiz has only those points', () => {
 test('a new game clears the saved points', () => {
   const s = run(afterFirst(), { type: 'nextStage' }, { type: 'reset' });
   assert.equal(ranking(s).find((p) => p.name === 'Ana').total, 0);
+});
+
+test('naming five things gets 20 seconds, everything else 10', () => {
+  assert.equal(answerSeconds('list'), 20);
+  assert.equal(answerSeconds('normal'), 10);
+  assert.equal(answerSeconds('clues'), 10);
 });
