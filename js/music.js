@@ -1,19 +1,20 @@
-// Background music from a file on the host phone. The file is kept in that
-// phone's own storage and is never sent anywhere.
+// Background music: the built-in song, or a file from the host phone. A chosen
+// file is kept in that phone's own storage and is never sent anywhere.
+const BUILT_IN = 'music/sneaky-snitch.mp3';
 const QUESTION = ['reading', 'open', 'answering', 'reveal'];
 export const musicLevel = (phase) => (QUESTION.includes(phase) ? 0.08 : 0.5);
 
 let audio, context, gain;
 let level = musicLevel('lobby');
-let loaded = false;
+let own = false;   // playing a file chosen on this phone
 let muted = false;
 
-export const hasMusic = () => loaded;
+export const usesOwnSong = () => own;
 export const isMuted = () => muted;
 
 // Browsers only allow sound after a tap, so this is also called on every tap.
 function start() {
-  if (!loaded || muted) return;
+  if (!audio || muted) return;
   try {
     if (!context) {
       context = new AudioContext();
@@ -28,9 +29,9 @@ function start() {
 }
 
 function use(file) {
-  if (audio.src) URL.revokeObjectURL(audio.src);
-  audio.src = URL.createObjectURL(file);
-  loaded = true;
+  if (audio.src.startsWith('blob:')) URL.revokeObjectURL(audio.src);
+  own = !!file;
+  audio.src = file ? URL.createObjectURL(file) : BUILT_IN;
   start();
 }
 
@@ -52,13 +53,19 @@ export async function initMusic(onReady) {
   audio.loop = true;
   document.addEventListener('pointerdown', start);
   const file = await saved('readonly', (s) => s.get('file')).catch(() => null);
-  if (file) { use(file); onReady(); }
+  use(file);
+  onReady();
 }
 
 export async function chooseMusic(file) {
   muted = false;
   use(file);
   await saved('readwrite', (s) => s.put(file, 'file')).catch(() => {});
+}
+
+export async function useBuiltInSong() {
+  use(null);
+  await saved('readwrite', (s) => s.delete('file')).catch(() => {});
 }
 
 export function toggleMusic() {

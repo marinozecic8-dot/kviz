@@ -211,3 +211,5 @@ footer { display: flex; flex-direction: column; gap: 4px; }
 @media (orientation: landscape) and (max-height: 340px) {
   .lobby .url { display: none; }
 }
+
+.credit { font-size: 10px; color: var(--dim); }

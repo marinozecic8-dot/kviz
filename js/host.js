@@ -7,7 +7,7 @@ import { openStore, newRoomCode } from './store.js';
 import { el, tileGrid, score, logo, bottle } from './dom.js';
 import { soundFor, play } from './sound.js';
 import { checkItem } from './list.js';
-import { initMusic, chooseMusic, toggleMusic, setMusicPhase, hasMusic, isMuted } from './music.js';
+import { initMusic, chooseMusic, useBuiltInSong, toggleMusic, setMusicPhase, usesOwnSong, isMuted } from './music.js';
 
 const app = document.getElementById('app');
 const SAVED = 'kviz-host-room';
@@ -153,9 +153,7 @@ const songPicker = el('input', {
 });
 document.body.append(songPicker);
 
-const muteButton = () => (hasMusic()
-  ? button(isMuted() ? '🔇' : '🔊', () => { toggleMusic(); render(); }, 'small')
-  : null);
+const muteButton = () => button(isMuted() ? '🔇' : '🔊', () => { toggleMusic(); render(); }, 'small');
 
 function banner() {
   return store.practice
@@ -227,7 +225,10 @@ function lobby() {
         button('Nova soba', newRoom),
         button('Spremljena igra', resumeRoom),
         button('🎵 Muzika', () => songPicker.click()),
-        muteButton())));
+        usesOwnSong() ? button('↩ Sneaky Snitch', async () => { await useBuiltInSong(); render(); }) : null,
+        muteButton()),
+      // The licence of the built-in song asks for this credit.
+      el('small', { class: 'credit' }, 'Glazba: „Sneaky Snitch”, Kevin MacLeod (incompetech.com), CC BY 4.0')));
 }
 
 // Saved games stay in the database. This device remembers the last room by
