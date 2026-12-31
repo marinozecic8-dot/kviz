@@ -213,3 +213,14 @@ footer { display: flex; flex-direction: column; gap: 4px; }
 }
 
 .credit { font-size: 10px; color: var(--dim); }
+
+/* Lobby video (YouTube asks for at least 200 x 200) */
+.video:empty { display: none; }
+.video { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 auto 8px; }
+.video iframe { width: max(200px, 22vw); height: max(200px, 13vw); border: 2px solid var(--gold); border-radius: 10px; }
+@media (orientation: landscape) {
+  .video { position: fixed; right: 8px; top: 50%; transform: translateY(-50%); margin: 0; }
+  body.with-video .lobby { padding-right: calc(max(200px, 22vw) + 12px); }
+  body.with-video .lobby { gap: 2vw; }
+  body.with-video .lobby .qr { width: min(27vw, 66vh); }
+}

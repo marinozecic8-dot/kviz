@@ -7,7 +7,7 @@ import { openStore, newRoomCode } from './store.js';
 import { el, tileGrid, score, logo, bottle } from './dom.js';
 import { soundFor, play } from './sound.js';
 import { checkItem } from './list.js';
-import { initMusic, chooseMusic, useBuiltInSong, toggleMusic, setMusicPhase, usesOwnSong, isMuted } from './music.js';
+import { initMusic, chooseMusic, useBuiltInSong, toggleMusic, setMusicPhase, usesOwnSong, hasLobbySong, isMuted } from './music.js';
 
 const app = document.getElementById('app');
 const SAVED = 'kviz-host-room';
@@ -144,14 +144,34 @@ function fullscreen() {
 }
 
 // Kept outside the redrawn page, so choosing a file is never interrupted.
+let songFor = 'game';
 const songPicker = el('input', {
   type: 'file', accept: 'audio/*', hidden: true,
   onchange: async (e) => {
-    if (e.target.files[0]) await chooseMusic(e.target.files[0]);
+    if (e.target.files[0]) await chooseMusic(songFor, e.target.files[0]);
+    e.target.value = '';
     if (state) render();
   },
 });
 document.body.append(songPicker);
+const pickSong = (slot) => { songFor = slot; songPicker.click(); };
+
+// The lobby song, played by YouTube's own player, which has to stay visible.
+// It lives outside the redrawn page, so someone joining does not restart it.
+const LOBBY_VIDEO = 'yyDMMFxImrA';   // "Lobby - Library of Ruina OST"
+const lobbySong = el('div', { class: 'video' });
+document.body.append(lobbySong);
+
+function showLobbySong(on) {
+  if (!on) lobbySong.replaceChildren();
+  else if (!lobbySong.firstChild) {
+    lobbySong.append(el('iframe', {
+      src: `https://www.youtube-nocookie.com/embed/${LOBBY_VIDEO}?loop=1&playlist=${LOBBY_VIDEO}&playsinline=1&rel=0`,
+      title: 'Pjesma za lobby', allow: 'autoplay; encrypted-media', referrerpolicy: 'strict-origin-when-cross-origin',
+    }), el('small', { class: 'credit' }, '▶ Pritisni za pjesmu u lobiju'));
+  }
+  document.body.classList.toggle('with-video', on);
+}
 
 const muteButton = () => button(isMuted() ? '🔇' : '🔊', () => { toggleMusic(); render(); }, 'small');
 
@@ -201,6 +221,14 @@ function lobby() {
       el('p', {}, 'Skeniraj kod ili otvori stranicu i upiši:'),
       el('div', { class: 'code' }, code),
       el('p', { class: 'url' }, url),
+      el('div', { class: 'row' }, state.stages.map((s, i) => button(`${i + 1}. kviz: ${s.name}`,
+        () => send({ type: 'setStage', stage: i }), i === state.stage ? 'small chosen' : 'small'))),
+      button('Počni kviz', () => {
+        goWide();
+        const ids = players.map(([id]) => id);
+        send({ type: 'start', first: ids[Math.floor(Math.random() * ids.length)] });
+        keepAwake();
+      }, 'good', players.length === 0),
       el('div', { class: 'chips' }, players.length
         ? players.map(([id, p]) => el('button', {
             class: 'chip', title: 'Izbaci', onclick: () => send({ type: 'kick', id }),
@@ -212,20 +240,13 @@ function lobby() {
           onchange: (e) => send({ type: 'setPenalty', on: e.target.checked }),
         }),
         'Krivi odgovor oduzima bodove'),
-      el('div', { class: 'row' }, state.stages.map((s, i) => button(`${i + 1}. kviz: ${s.name}`,
-        () => send({ type: 'setStage', stage: i }), i === state.stage ? 'small chosen' : 'small'))),
       el('div', { class: 'row' },
-        button('Počni kviz', () => {
-          goWide();
-          const ids = players.map(([id]) => id);
-          send({ type: 'start', first: ids[Math.floor(Math.random() * ids.length)] });
-          keepAwake();
-        }, 'good', players.length === 0),
-        button('Cijeli zaslon', fullscreen),
-        button('Nova soba', newRoom),
-        button('Spremljena igra', resumeRoom),
-        button('🎵 Muzika', () => songPicker.click()),
-        usesOwnSong() ? button('↩ Sneaky Snitch', async () => { await useBuiltInSong(); render(); }) : null,
+        button('Cijeli zaslon', fullscreen, 'small'),
+        button('Nova soba', newRoom, 'small'),
+        button('Spremljena igra', resumeRoom, 'small'),
+        button('🎵 Pjesma za lobby', () => pickSong('lobby'), 'small'),
+        button('🎵 Pjesma za igru', () => pickSong('game'), 'small'),
+        usesOwnSong() ? button('↩ Izvorne pjesme', async () => { await useBuiltInSong(); render(); }, 'small') : null,
         muteButton()),
       // The licence of the built-in song asks for this credit.
       el('small', { class: 'credit' }, 'Glazba: „Sneaky Snitch”, Kevin MacLeod (incompetech.com), CC BY 4.0')));
@@ -445,6 +466,7 @@ function wheel() {
 const turnHint = () => el('button', { class: 'turnhint', onclick: goWide }, '🔄 Okreni mobitel vodoravno za TV');
 
 function render() {
+  showLobbySong(state.phase === 'lobby' && !hasLobbySong());
   const view = state.phase === 'lobby' ? lobby()
     : state.phase === 'wheel' ? wheel()
     : state.phase === 'board' ? board()

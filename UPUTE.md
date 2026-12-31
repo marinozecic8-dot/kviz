@@ -50,7 +50,8 @@ allows 100 phones/tabs at once. Easiest on a computer.
   the others can buzz. (The minus can be switched off before the start.)
 - **Which quiz**: choose "1. kviz" or "2. kviz" on the start screen. After it ends you can play the other one, or go straight to the final standings.
 - **Sideways**: pressing "Počni kviz" or ⛶ switches to full screen and landscape on Android. An iPhone cannot be turned by a web page: switch off rotation lock and turn it.
-- **Music**: "Sneaky Snitch" starts with your first tap, loud on the board and quiet during questions; 🔊 mutes it. "🎵 Muzika" plays a song file from your phone instead (it stays on the phone), and "↩ Sneaky Snitch" switches back.
+- **Lobby song**: tap play on the YouTube video on the start screen (Library of Ruina, "Lobby"). It stops when the quiz starts. It needs internet and YouTube may show an advert first. If you have the song as a file on your phone, pick it with "🎵 Pjesma za lobby" and it plays instead of the video.
+- **Music**: "Sneaky Snitch" plays once the quiz starts, loud on the board and quiet during questions; 🔊 mutes it. "🎵 Pjesma za igru" plays a song file from your phone instead (it stays on the phone), and "↩ Izvorne pjesme" switches everything back.
 - **Start**: a wheel on the TV draws who picks first.
 - **Buzzing**: opens by itself 3 seconds after the question appears. Whoever buzzes has 10 seconds (20 for Nabroji 5); you press Točno or Krivo.
 - **Two quizzes**: after the first 5 categories press "Kraj 1. kviza". Its points are saved and the second quiz starts from zero; the final screen adds both together.
