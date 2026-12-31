@@ -1,6 +1,6 @@
 // The host screen. This is what gets mirrored to the TV, so an answer is only
 // drawn after "Pokaži odgovor" or a correct answer.
-import { VALUES, initialState, ranking, stageDone, tileKey, formatPrice, answerSeconds } from './game.js';
+import { VALUES, initialState, ranking, stageDone, tileKey, formatPrice, answerSeconds, nextQuiz } from './game.js';
 import { STAGES, stageNames } from './questions.js';
 import { firebaseConfig } from './config.js';
 import { openStore, newRoomCode } from './store.js';
@@ -127,9 +127,18 @@ const resetButton = () => button('↺ Reset', () => {
   if (confirm('Krenuti ispočetka? Bodovi i odigrana pitanja se brišu, igrači ostaju.')) send({ type: 'reset' });
 }, 'small');
 
+// Full screen and sideways, as a TV wants it. Android allows both; iPhones
+// allow neither, so there the phone has to be turned by hand.
+async function goWide() {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
+    await screen.orientation?.lock?.('landscape');
+  } catch { /* not supported on this device */ }
+}
+
 function fullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
-  else document.documentElement.requestFullscreen?.();
+  else goWide();
 }
 
 function banner() {
@@ -189,8 +198,11 @@ function lobby() {
           onchange: (e) => send({ type: 'setPenalty', on: e.target.checked }),
         }),
         'Krivi odgovor oduzima bodove'),
+      el('div', { class: 'row' }, state.stages.map((s, i) => button(`${i + 1}. kviz: ${s.name}`,
+        () => send({ type: 'setStage', stage: i }), i === state.stage ? 'small chosen' : 'small'))),
       el('div', { class: 'row' },
         button('Počni kviz', () => {
+          goWide();
           const ids = players.map(([id]) => id);
           send({ type: 'start', first: ids[Math.floor(Math.random() * ids.length)] });
           keepAwake();
@@ -216,16 +228,17 @@ function halftime() {
     el('h1', {}, `Kraj ${state.stage + 1}. kviza`),
     el('p', {}, 'Bodovi su spremljeni. Slobodno odmorite.'),
     el('ol', { class: 'standings' }, ranking(state).map((p) => el('li', {}, el('span', {}, p.name), score(p.score)))),
-    el('p', { class: 'dim' }, `Kod sobe: ${code}. Drugi kviz kreće s novim bodovima, a na kraju se zbrajaju.`),
+    el('p', { class: 'dim' }, `Kod sobe: ${code}. Sljedeći kviz kreće s novim bodovima, a na kraju se zbrajaju.`),
     el('div', { class: 'row' },
-      button(`Počni ${state.stage + 2}. kviz`, () => { send({ type: 'nextStage' }); keepAwake(); }, 'good'),
+      button(`Počni ${nextQuiz(state) + 1}. kviz`, () => { goWide(); send({ type: 'nextStage' }); keepAwake(); }, 'good'),
+      button('Konačni poredak', () => send({ type: 'finish' })),
       button('⛶', fullscreen),
       resetButton()));
 }
 
 function board() {
   const stage = state.stages[state.stage];
-  const last = state.stage === state.stages.length - 1;
+  const last = nextQuiz(state) < 0;
   const used = (cat, points) => !!state.used[tileKey(state.stage, cat, points)];
   const fresh = !Object.keys(state.used).some((k) => k.startsWith(`${state.stage}-`));
   const round = `${code}-${state.stage}`;
@@ -237,7 +250,7 @@ function board() {
       el('span', {}, state.chooser ? `Bira: ${nameOf(state.chooser)}` : 'Bira voditelj'),
       el('span', { class: 'row' },
         stageDone(state)
-          ? button(last ? 'Konačni poredak' : 'Kraj 1. kviza', () => send({ type: 'nextStage' }), 'good small')
+          ? button(last ? 'Konačni poredak' : `Kraj ${state.stage + 1}. kviza`, () => send({ type: 'nextStage' }), 'good small')
           : null,
         resetButton(),
         button('⛶', fullscreen, 'small'))),
@@ -408,6 +421,9 @@ function wheel() {
   return wheelView;
 }
 
+// Only shown (by CSS) while the phone is held upright.
+const turnHint = () => el('button', { class: 'turnhint', onclick: goWide }, '🔄 Okreni mobitel vodoravno za TV');
+
 function render() {
   const view = state.phase === 'lobby' ? lobby()
     : state.phase === 'wheel' ? wheel()
@@ -416,7 +432,7 @@ function render() {
     : state.phase === 'end' ? end()
     : question();
   if (view === wheelView && view.isConnected) return;
-  app.replaceChildren(...[banner(), view].filter(Boolean));
+  app.replaceChildren(...[banner(), turnHint(), view].filter(Boolean));
 }
 
 async function keepAwake() {

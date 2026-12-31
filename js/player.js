@@ -172,7 +172,7 @@ function render() {
   app.replaceChildren(...[
     store.practice ? el('div', { class: 'banner' }, 'Probni način') : null,
     el('header', { class: 'nametag' }, el('strong', {}, me.name),
-      me.past?.length && state.phase !== 'end' ? el('small', {}, `1. kviz: ${me.past[0]}`) : null,
+      me.past?.length && state.phase !== 'end' ? el('small', {}, `Prošli kviz: ${me.past[me.past.length - 1]}`) : null,
       score(me.score, 'span')),
     view(),
   ].filter(Boolean));

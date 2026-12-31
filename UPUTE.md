@@ -48,6 +48,8 @@ allows 100 phones/tabs at once. Easiest on a computer.
 - You have 3 seconds to read the question before buzzing opens. Pressing too early locks that phone for 1 second.
 - First buzz wins. **Točno**: gets the points and chooses next. **Krivo**: loses the points,
   the others can buzz. (The minus can be switched off before the start.)
+- **Which quiz**: choose "1. kviz" or "2. kviz" on the start screen. After it ends you can play the other one, or go straight to the final standings.
+- **Sideways**: pressing "Počni kviz" or ⛶ switches to full screen and landscape on Android. An iPhone cannot be turned by a web page: switch off rotation lock and turn it.
 - **Start**: a wheel on the TV draws who picks first.
 - **Buzzing**: opens by itself 3 seconds after the question appears. Whoever buzzes has 10 seconds (20 for Nabroji 5); you press Točno or Krivo.
 - **Two quizzes**: after the first 5 categories press "Kraj 1. kviza". Its points are saved and the second quiz starts from zero; the final screen adds both together.

@@ -19,6 +19,7 @@ export function normalize(raw) {
   s.penalty = s.penalty !== false;
   s.players = s.players || {};
   s.used = s.used || {};
+  s.played = s.played || {};   // quizzes already finished
   s.current = s.current
     ? {
         ...s.current,
@@ -45,6 +46,10 @@ export function formatPrice(value) {
   return cents ? `${grouped},${cents}` : grouped;
 }
 
+// The quiz still to be played after the current one, or -1.
+export const nextQuiz = (state) =>
+  state.stages.findIndex((_, i) => i !== state.stage && !state.played?.[i]);
+
 export function stageDone(state) {
   return state.stages[state.stage].categories.every((_, cat) =>
     VALUES.every((points) => state.used?.[tileKey(state.stage, cat, points)]));
@@ -68,6 +73,10 @@ const actions = {
 
   setPenalty(s, { on }) {
     s.penalty = !!on;
+  },
+
+  setStage(s, { stage }) {
+    if (s.phase === 'lobby' && s.stages[stage]) s.stage = stage;
   },
 
   // The wheel on the TV shows who was drawn; "spun" opens the board after it stops.
@@ -173,16 +182,22 @@ const actions = {
 
   // Between two quizzes the game waits in "break", for as long as people like.
   nextStage(s) {
+    const next = nextQuiz(s);
     if (s.phase === 'board') {
-      s.phase = s.stage + 1 < s.stages.length ? 'break' : 'end';
-    } else if (s.phase === 'break') {
+      s.phase = next >= 0 ? 'break' : 'end';
+    } else if (s.phase === 'break' && next >= 0) {
       for (const p of Object.values(s.players)) {
         p.past = [...(p.past || []), p.score];
         p.score = 0;
       }
-      s.stage += 1;
+      s.played[s.stage] = true;
+      s.stage = next;
       s.phase = 'board';
     }
+  },
+
+  finish(s) {
+    if (s.phase === 'break') s.phase = 'end';
   },
 
   adjust(s, { id, delta }) {
@@ -209,6 +224,7 @@ const actions = {
     s.stage = 0;
     s.chooser = '';
     s.used = {};
+    s.played = {};
     s.current = null;
   },
 };

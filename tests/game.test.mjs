@@ -310,3 +310,36 @@ test('naming five things gets 20 seconds, everything else 10', () => {
   assert.equal(answerSeconds('normal'), 10);
   assert.equal(answerSeconds('clues'), 10);
 });
+
+// The host may start with either quiz.
+const startSecond = () => run(lobby(), { type: 'setStage', stage: 1 }, { type: 'start', first: 'ana' }, { type: 'spun' });
+
+test('the second quiz can be chosen on the start screen', () => {
+  const s = startSecond();
+  assert.equal(s.stage, 1);
+  assert.equal(s.phase, 'board');
+});
+
+test('a quiz that does not exist cannot be chosen, nor changed mid game', () => {
+  assert.equal(run(lobby(), { type: 'setStage', stage: 7 }).stage, 0);
+  assert.equal(run(board(), { type: 'setStage', stage: 1 }).stage, 0);
+});
+
+test('after starting with the second quiz, the first one is next', () => {
+  let s = run(startSecond(), { type: 'adjust', id: 'ana', delta: 300 }, { type: 'nextStage' });
+  assert.equal(s.phase, 'break');
+  s = run(s, { type: 'nextStage' });
+  assert.equal(s.stage, 0);
+  assert.deepEqual(s.players.ana.past, [300]);
+  assert.equal(run(s, { type: 'nextStage' }).phase, 'end');
+});
+
+test('the game can be finished after just one quiz', () => {
+  const s = run(afterFirst(), { type: 'finish' });
+  assert.equal(s.phase, 'end');
+  assert.equal(ranking(s)[0].total, 500);
+});
+
+test('finishing is only possible in the break', () => {
+  assert.equal(run(board(), { type: 'finish' }).phase, 'board');
+});
