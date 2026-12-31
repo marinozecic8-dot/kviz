@@ -51,6 +51,7 @@ allows 100 phones/tabs at once. Easiest on a computer.
 - **Start**: a wheel on the TV draws who picks first.
 - **Buzzing**: opens by itself 3 seconds after the question appears. Whoever buzzes has 10 seconds (20 for Nabroji 5); you press Točno or Krivo.
 - **Two quizzes**: after the first 5 categories press "Kraj 1. kviza". Its points are saved and the second quiz starts from zero; the final screen adds both together.
+- **Starting over**: press "↺ Reset" (on the board, a question or the break screen). Points and played questions are cleared and the players stay. "Nova soba" in the lobby starts an empty room.
 - **Taking a break**: you can close everything at any time. Open `host.html` again on the same phone and the game is where you left it. On another device press "Spremljena igra" in the lobby and type the room code.
 - **Pogodi cijenu**: whoever wants to play types a price. The closest gets the points; the others who played lose them (turn minus points off to avoid that).
 - **Nabroji 5**: Type what the player says into the box and press "Provjeri". Green counts, red is not on the list; tap a red one to accept it anyway. You still press Točno or Krivo.

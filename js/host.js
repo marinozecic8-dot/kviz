@@ -66,6 +66,8 @@ function update() {
   }
   if (state.phase !== 'reading') presented = '';
   if (state.phase !== 'wheel') wheelFor = '';
+  // Back in the lobby: forget what was already drawn, so a replay starts clean.
+  if (state.phase === 'lobby') shownQuestion = shownRound = listTurn = '';
   runTimer();
   autoOpen();
   render();
@@ -119,6 +121,11 @@ function lights() {
 
 const button = (label, onclick, cls = '', disabled = false) =>
   el('button', { class: `btn ${cls}`, onclick, disabled }, label);
+
+// Start the same game over: the players stay, points and played questions go.
+const resetButton = () => button('↺ Reset', () => {
+  if (confirm('Krenuti ispočetka? Bodovi i odigrana pitanja se brišu, igrači ostaju.')) send({ type: 'reset' });
+}, 'small');
 
 function fullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
@@ -212,7 +219,8 @@ function halftime() {
     el('p', { class: 'dim' }, `Kod sobe: ${code}. Drugi kviz kreće s novim bodovima, a na kraju se zbrajaju.`),
     el('div', { class: 'row' },
       button(`Počni ${state.stage + 2}. kviz`, () => { send({ type: 'nextStage' }); keepAwake(); }, 'good'),
-      button('⛶', fullscreen)));
+      button('⛶', fullscreen),
+      resetButton()));
 }
 
 function board() {
@@ -231,6 +239,7 @@ function board() {
         stageDone(state)
           ? button(last ? 'Konačni poredak' : 'Kraj 1. kviza', () => send({ type: 'nextStage' }), 'good small')
           : null,
+        resetButton(),
         button('⛶', fullscreen, 'small'))),
     tileGrid(state, VALUES, used, (cat, points) => send({ type: 'pick', by: 'host', cat, points }), intro),
     scoreBar(),
@@ -334,7 +343,7 @@ function question() {
         el('h1', {}, cur.question),
         cur.hints.length ? el('ol', { class: 'hints' }, cur.hints.map((h) => el('li', {}, h))) : null,
         status)),
-    el('div', { class: 'row controls' }, controls),
+    el('div', { class: 'row controls' }, controls, resetButton()),
     scoreBar());
 }
 
