@@ -7,6 +7,7 @@ import { openStore, newRoomCode } from './store.js';
 import { el, tileGrid, score, logo, bottle } from './dom.js';
 import { soundFor, play } from './sound.js';
 import { checkItem } from './list.js';
+import { initMusic, chooseMusic, toggleMusic, setMusicPhase, hasMusic, isMuted } from './music.js';
 
 const app = document.getElementById('app');
 const SAVED = 'kviz-host-room';
@@ -52,6 +53,7 @@ function open(next) {
 }
 
 function update() {
+  setMusicPhase(state.phase);
   const cur = state.current;
   // A tile was picked (here or on a phone): add its question to the room.
   if (state.phase === 'reading' && !cur.kind) {
@@ -141,6 +143,20 @@ function fullscreen() {
   else goWide();
 }
 
+// Kept outside the redrawn page, so choosing a file is never interrupted.
+const songPicker = el('input', {
+  type: 'file', accept: 'audio/*', hidden: true,
+  onchange: async (e) => {
+    if (e.target.files[0]) await chooseMusic(e.target.files[0]);
+    if (state) render();
+  },
+});
+document.body.append(songPicker);
+
+const muteButton = () => (hasMusic()
+  ? button(isMuted() ? '🔇' : '🔊', () => { toggleMusic(); render(); }, 'small')
+  : null);
+
 function banner() {
   return store.practice
     ? el('div', { class: 'banner' }, 'Probni način: radi samo na ovom uređaju. Dodaj Firebase postavke (UPUTE.md).')
@@ -209,7 +225,9 @@ function lobby() {
         }, 'good', players.length === 0),
         button('Cijeli zaslon', fullscreen),
         button('Nova soba', newRoom),
-        button('Spremljena igra', resumeRoom))));
+        button('Spremljena igra', resumeRoom),
+        button('🎵 Muzika', () => songPicker.click()),
+        muteButton())));
 }
 
 // Saved games stay in the database. This device remembers the last room by
@@ -253,6 +271,7 @@ function board() {
           ? button(last ? 'Konačni poredak' : `Kraj ${state.stage + 1}. kviza`, () => send({ type: 'nextStage' }), 'good small')
           : null,
         resetButton(),
+        muteButton(),
         button('⛶', fullscreen, 'small'))),
     tileGrid(state, VALUES, used, (cat, points) => send({ type: 'pick', by: 'host', cat, points }), intro),
     scoreBar(),
@@ -444,6 +463,7 @@ document.addEventListener('visibilitychange', () => {
 
 try {
   store = await openStore(firebaseConfig);
+  initMusic(() => state && render());
   const saved = localStorage.getItem(SAVED);
   if (saved && await store.exists(saved)) open(saved);
   else await newRoom();
